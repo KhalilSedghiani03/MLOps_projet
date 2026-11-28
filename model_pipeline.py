@@ -1,0 +1,150 @@
+"""Module de préparation, entraînement et évaluation du modèle ML."""
+
+import pandas as pd
+import joblib
+
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import accuracy_score
+from sklearn.preprocessing import StandardScaler, LabelEncoder
+
+
+def prepare_data(data_path="Churn_Modelling.csv"):
+    """
+    Charge, nettoie et prépare les données pour le modèle ML.
+
+    Returns:
+        x_train_scaled, x_test_scaled, y_train, y_test
+    """
+
+    # 1. Charger les données
+    data = pd.read_csv(data_path)
+
+    # 2. Supprimer les colonnes inutiles
+    data = data.drop(["Surname", "Geography"], axis=1)
+
+    # 3. Encoder la variable Gender
+    encoder = LabelEncoder()
+    data["Gender"] = encoder.fit_transform(data["Gender"])
+
+    # 4. Supprimer les valeurs manquantes
+    data = data.dropna()
+
+    # 5. Séparer les caractéristiques et la cible
+    x = data.drop(["Exited", "RowNumber", "CustomerId"], axis=1)
+    y = data["Exited"]
+
+    # 6. Diviser les données (80% entraînement, 20% test)
+    x_train, x_test, y_train, y_test = train_test_split(
+        x, y, test_size=0.2, random_state=1
+    )
+
+    # 7. Normaliser les données
+    scaler = StandardScaler()
+
+    x_train_scaled = scaler.fit_transform(x_train)
+    x_test_scaled = scaler.transform(x_test)
+
+    # 8. Sauvegarder le scaler
+    joblib.dump(scaler, "scaler.joblib")
+
+    # 9. Retourner les données préparées
+    return x_train_scaled, x_test_scaled, y_train, y_test
+
+
+def train_model(x_train, y_train):
+    """
+    Entraîne un modèle Random Forest.
+
+    Args:
+        x_train: Données d'entraînement normalisées.
+        y_train: Variables cibles d'entraînement.
+
+    Returns:
+        model: Modèle Random Forest entraîné.
+    """
+
+    # Création du modèle Random Forest
+    model = RandomForestClassifier(n_estimators=100, random_state=1)
+
+    # Entraînement du modèle
+    model.fit(x_train, y_train)
+
+    # Retourner le modèle entraîné
+    return model
+
+
+def evaluate_model(model, x_test, y_test):
+    """
+    Évalue les performances du modèle avec les données de test.
+
+    Args:
+        model: Modèle entraîné.
+        x_test: Données de test.
+        y_test: Valeurs réelles.
+
+    Returns:
+        accuracy: Précision du modèle.
+    """
+
+    # Effectuer les prédictions
+    y_pred = model.predict(x_test)
+
+    # Calculer l'Accuracy
+    accuracy = accuracy_score(y_test, y_pred)
+
+    # Afficher le résultat
+    print(f"Accuracy: {accuracy}")
+
+    # Retourner l'Accuracy
+    return accuracy
+
+
+def save_model(model, model_path="model.joblib"):
+    """
+    Sauvegarde le modèle entraîné dans un fichier.
+
+    Args:
+        model: Modèle entraîné.
+        model_path: Chemin du fichier de sauvegarde.
+    """
+
+    joblib.dump(model, model_path)
+
+    print(f"Model saved to {model_path}")
+
+
+def load_model(model_path="model.joblib"):
+    """
+    Charge un modèle précédemment sauvegardé.
+
+    Args:
+        model_path: Chemin du modèle sauvegardé.
+
+    Returns:
+        model: Modèle chargé.
+    """
+
+    model = joblib.load(model_path)
+
+    print(f"Model loaded from {model_path}")
+
+    return model
+
+
+def load_scaler(scaler_path="scaler.joblib"):
+    """
+    Charge le scaler précédemment sauvegardé.
+
+    Args:
+        scaler_path: Chemin du scaler.
+
+    Returns:
+        scaler: Scaler chargé.
+    """
+
+    scaler = joblib.load(scaler_path)
+
+    print(f"Scaler loaded from {scaler_path}")
+
+    return scaler

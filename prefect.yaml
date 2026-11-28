@@ -1,0 +1,56 @@
+
+name: ml-churn-project
+
+prefect-version: 3.9.5
+
+build: null
+push: null
+
+pull:
+  - prefect.deployments.steps.set_working_directory:
+      directory: /home/khalil/khalil-sedghiani-4das12-ml_project
+
+deployments:
+  - name: code-quality
+    version: "1.0"
+    tags:
+      - quality
+      - testing
+    description: "Pipeline de contrôle qualité du code"
+    entrypoint: pipeline_prefect.py:code_flow
+    work_pool:
+      name: ml-pool
+      work_queue_name: default
+
+  - name: complete-ml
+    version: "1.0"
+    tags:
+      - machine-learning
+      - complete
+    description: "Pipeline ML complet"
+    entrypoint: pipeline_prefect.py:all_flow
+    work_pool:
+      name: ml-pool
+      work_queue_name: default
+
+  - name: training
+    version: "1.0"
+    tags:
+      - machine-learning
+      - training
+    description: "Entraînement du modèle"
+    entrypoint: pipeline_prefect.py:train_flow
+    work_pool:
+      name: ml-pool
+      work_queue_name: default
+
+  - name: evaluation
+    version: "1.0"
+    tags:
+      - machine-learning
+      - evaluation
+    description: "Évaluation du modèle existant"
+    entrypoint: pipeline_prefect.py:evaluate_flow
+    work_pool:
+      name: ml-pool
+      work_queue_name: default

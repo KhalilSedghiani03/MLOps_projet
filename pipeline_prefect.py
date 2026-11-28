@@ -1,0 +1,344 @@
+"""Orchestration du pipeline Machine Learning avec Prefect."""
+
+import subprocess
+import sys
+from pathlib import Path
+import argparse
+
+from prefect import flow, task
+
+
+from model_pipeline import (
+    prepare_data,
+    train_model,
+    evaluate_model,
+    save_model,
+    load_model,
+)
+
+# ==========================================
+# TASK 0: INSTALL DEPENDENCIES
+# ==========================================
+
+
+@task(name="Install Dependencies")
+def install_dependencies_task():
+    """Installe les dépendances du projet."""
+
+    project_dir = Path(__file__).resolve().parent
+
+    requirements_file = project_dir / "requirements.txt"
+
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pip",
+            "install",
+            "-r",
+            str(requirements_file),
+        ],
+        check=True,
+    )
+
+    print("Dependencies installed successfully.")
+
+
+# ==========================================
+# TASK 1: FORMAT CODE
+# ==========================================
+
+
+@task(name="Format Code")
+def format_code_task():
+    """Formate les fichiers Python du projet avec Black."""
+
+    project_dir = Path(__file__).resolve().parent
+
+    files = [
+        "model_pipeline.py",
+        "main.py",
+        "pipeline_prefect.py",
+    ]
+
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "black",
+            *files,
+        ],
+        cwd=project_dir,
+        check=True,
+    )
+
+    print("Code formatted successfully.")
+
+
+# ==========================================
+# TASK 3: QUALITY CHECK
+# ==========================================
+
+
+@task(name="Quality Check")
+def quality_check_task():
+    """Analyse la qualité du code avec Pylint."""
+
+    project_dir = Path(__file__).resolve().parent
+
+    files = [
+        "model_pipeline.py",
+        "main.py",
+        "pipeline_prefect.py",
+    ]
+
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pylint",
+            *files,
+        ],
+        cwd=project_dir,
+        check=True,
+    )
+
+    print("Code quality check completed successfully.")
+
+
+# ==========================================
+# TASK 4: SECURITY CHECK
+# ==========================================
+
+
+@task(name="Security Check")
+def security_check_task():
+    """Analyse la sécurité du code avec Bandit."""
+
+    project_dir = Path(__file__).resolve().parent
+
+    files = [
+        "model_pipeline.py",
+        "main.py",
+        "pipeline_prefect.py",
+    ]
+
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "bandit",
+            "-r",
+            *files,
+            "--severity-level",
+            "medium",
+        ],
+        cwd=project_dir,
+        check=True,
+    )
+
+    print("Security check completed successfully.")
+
+    # ==========================================
+
+
+# TASK 4: RUN UNIT TESTS
+# ==========================================
+
+
+@task(name="Run Unit Tests")
+def run_tests_task():
+    """Exécute les tests unitaires avec Pytest."""
+
+    project_dir = Path(__file__).resolve().parent
+
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            "tests/",
+            "-v",
+        ],
+        cwd=project_dir,
+        check=True,
+    )
+
+    print("All unit tests passed successfully.")
+
+
+@flow(name="Code Quality Pipeline")
+def code_flow():
+    """Exécute les étapes de contrôle et de qualité du code."""
+
+    install_dependencies_task()
+
+    format_code_task()
+
+    quality_check_task()
+
+    security_check_task()
+
+    run_tests_task()
+
+    print("Code quality pipeline completed successfully.")
+
+
+# ==========================================
+# TASK 1: PREPARE DATA
+# ==========================================
+
+
+@task(name="Prepare Data")
+def prepare_data_task():
+    """Prépare les données nécessaires au modèle ML."""
+    return prepare_data()
+
+
+# ==========================================
+# TASK 2: TRAIN MODEL
+# ==========================================
+
+
+@task(name="Train Model")
+def train_model_task(data):
+    """Entraîne le modèle à partir des données préparées."""
+    x_train, _, y_train, _ = data
+
+    model = train_model(x_train, y_train)
+
+    print("Model trained successfully.")
+
+    return model
+
+
+# ==========================================
+# TASK 3: SAVE MODEL
+# ==========================================
+
+
+@task(name="Save Model")
+def save_model_task(model):
+    """Sauvegarde le modèle entraîné."""
+    save_model(model)
+
+    print("Model saved successfully.")
+
+
+# ==========================================
+# TASK 4: LOAD MODEL
+# ==========================================
+
+
+@task(name="Load Model")
+def load_model_task():
+    """Charge un modèle précédemment sauvegardé."""
+    model = load_model()
+
+    print("Model loaded successfully.")
+
+    return model
+
+
+# ==========================================
+# TASK 5: EVALUATE MODEL
+# ==========================================
+
+
+@task(name="Evaluate Model")
+def evaluate_model_task(model, data):
+    """Évalue le modèle sur les données de test."""
+    _, x_test, _, y_test = data
+
+    accuracy = evaluate_model(model, x_test, y_test)
+
+    print("Model evaluated successfully.")
+
+    return accuracy
+
+
+# ==========================================
+# FLOW 1: COMPLETE PIPELINE
+# ==========================================
+
+
+@flow(name="Complete ML Pipeline")
+def all_flow():
+    """Exécute le contrôle du code puis le pipeline ML."""
+
+    code_flow()
+
+    data = prepare_data_task()
+
+    model = train_model_task(data)
+
+    save_model_task(model)
+
+    accuracy = evaluate_model_task(model, data)
+
+    return accuracy
+
+
+# ==========================================
+# FLOW 2: TRAIN
+# ==========================================
+
+
+@flow(name="Model Training")
+def train_flow():
+    """Exécute la préparation, l'entraînement et la sauvegarde du modèle."""
+    data = prepare_data_task()
+
+    model = train_model_task(data)
+
+    save_model_task(model)
+
+    return model
+
+
+# ==========================================
+# FLOW 3: EVALUATE
+# ==========================================
+
+
+@flow(name="Model Evaluation")
+def evaluate_flow():
+    """Charge un modèle existant et évalue ses performances."""
+    data = prepare_data_task()
+
+    model = load_model_task()
+
+    accuracy = evaluate_model_task(model, data)
+
+    return accuracy
+
+
+# ==========================================
+# MAIN: SELECT FLOW
+# ==========================================
+
+if __name__ == "__main__":
+
+    parser = argparse.ArgumentParser(description="Prefect - Machine Learning Pipeline")
+
+    parser.add_argument(
+        "--flow",
+        type=str,
+        choices=["all", "train", "evaluate", "code"],
+        required=True,
+        help="Select the flow to execute",
+    )
+
+    args = parser.parse_args()
+
+    if args.flow == "all":
+        all_flow()
+
+    elif args.flow == "train":
+        train_flow()
+
+    elif args.flow == "evaluate":
+        evaluate_flow()
+
+    elif args.flow == "code":
+        code_flow()
