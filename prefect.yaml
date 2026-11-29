@@ -7,9 +7,12 @@ build: null
 push: null
 
 pull:
-  - prefect.deployments.steps.set_working_directory:
-      directory: /home/khalil/khalil-sedghiani-4das12-ml_project
+  - prefect.deployments.steps.git_clone:
+      repository: https://github.com/KhalilSedghiani03/MLOps_projet.git
+      branch: main
 
+  - prefect.deployments.steps.set_working_directory:
+      directory: "{{ clone_directory }}"
 deployments:
   - name: code-quality
     version: "1.0"
