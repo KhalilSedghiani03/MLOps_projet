@@ -36,20 +36,20 @@ def main():
 
     # Train model
     if args.train:
-        x_train, _, y_train, _ = prepare_data()
+        x_train, _, y_train, _, _ = prepare_data()
         model = train_model(x_train, y_train)
         save_model(model)
         print("Model trained and saved.")
 
     # Evaluate model
     if args.evaluate:
-        _, x_test, _, y_test = prepare_data()
+        _, x_test, _, y_test, _ = prepare_data()
         model = load_model()
         evaluate_model(model, x_test, y_test)
 
     # Save model
     if args.save:
-        x_train, _, y_train, _ = prepare_data()
+        x_train, _, y_train, _, _ = prepare_data()
         model = train_model(x_train, y_train)
         save_model(model)
 

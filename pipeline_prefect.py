@@ -4,6 +4,7 @@ import subprocess
 import sys
 from pathlib import Path
 import argparse
+import shutil
 
 from prefect import flow, task
 
@@ -14,6 +15,8 @@ from model_pipeline import (
     evaluate_model,
     save_model,
     load_model,
+    load_scaler,
+    predict_model,
 )
 
 # ==========================================
@@ -203,8 +206,7 @@ def prepare_data_task():
 @task(name="Train Model")
 def train_model_task(data):
     """Entraîne le modèle à partir des données préparées."""
-    x_train, _, y_train, _ = data
-
+    x_train, _, y_train, _, _ = data
     model = train_model(x_train, y_train)
 
     print("Model trained successfully.")
@@ -241,6 +243,36 @@ def load_model_task():
 
 
 # ==========================================
+# TASK: LOAD SCALER
+# ==========================================
+
+
+@task(name="Load Scaler")
+def load_scaler_task():
+    """Charge le scaler utilisé pendant l'entraînement."""
+    scaler = load_scaler()
+
+    print("Scaler loaded successfully.")
+
+    return scaler
+
+
+# ==========================================
+# TASK: PREDICT MODEL
+# ==========================================
+
+
+@task(name="Predict Model")
+def predict_model_task(model, scaler, new_data):
+    """Effectue des prédictions sur les données brutes."""
+    predictions = predict_model(model, scaler, new_data)
+
+    print(f"Predictions completed: {len(predictions)} observations.")
+
+    return predictions
+
+
+# ==========================================
 # TASK 5: EVALUATE MODEL
 # ==========================================
 
@@ -248,7 +280,7 @@ def load_model_task():
 @task(name="Evaluate Model")
 def evaluate_model_task(model, data):
     """Évalue le modèle sur les données de test."""
-    _, x_test, _, y_test = data
+    _, x_test, _, y_test, _ = data
 
     accuracy = evaluate_model(model, x_test, y_test)
 
@@ -264,7 +296,7 @@ def evaluate_model_task(model, data):
 
 @flow(name="Complete ML Pipeline")
 def all_flow():
-    """Exécute le contrôle du code puis le pipeline ML."""
+    """Exécute le contrôle du code puis le pipeline ML complet."""
 
     code_flow()
 
@@ -275,6 +307,15 @@ def all_flow():
     save_model_task(model)
 
     accuracy = evaluate_model_task(model, data)
+
+    scaler = load_scaler_task()
+
+    x_test_raw = data[4]
+
+    predictions = predict_model_task(model, scaler, x_test_raw)
+
+    print(f"Accuracy: {accuracy}")
+    print(f"Number of predictions: {len(predictions)}")
 
     return accuracy
 
@@ -314,6 +355,85 @@ def evaluate_flow():
 
 
 # ==========================================
+# FLOW 4: PREDICTION
+# ==========================================
+
+
+@flow(name="Model Prediction")
+def predict_flow():
+    """Charge le modèle et effectue des prédictions."""
+
+    data = prepare_data_task()
+
+    model = load_model_task()
+
+    scaler = load_scaler_task()
+
+    x_test_raw = data[4]
+
+    predictions = predict_model_task(model, scaler, x_test_raw)
+
+    print(f"Prediction flow completed: {len(predictions)} predictions.")
+
+    return predictions.tolist()
+
+
+# ==========================================
+# FLOW 5: INSTALL
+# ==========================================
+
+
+@flow(name="Install Dependencies")
+def install_flow():
+    """Installe les dépendances du projet."""
+
+    install_dependencies_task()
+
+    print("Installation flow completed successfully.")
+
+
+# ==========================================
+# TASK: CLEAN PROJECT
+# ==========================================
+
+
+@task(name="Clean Project")
+def clean_project_task():
+    """Supprime les fichiers temporaires et les caches."""
+
+    project_dir = Path(__file__).resolve().parent
+
+    folders_to_clean = [
+        "__pycache__",
+        ".pytest_cache",
+        ".ipynb_checkpoints",
+    ]
+
+    for folder in folders_to_clean:
+        folder_path = project_dir / folder
+
+        if folder_path.exists():
+            shutil.rmtree(folder_path)
+            print(f"Deleted: {folder}")
+
+    print("Project cleaned successfully.")
+
+
+# ==========================================
+# FLOW 6: CLEAN
+# ==========================================
+
+
+@flow(name="Project Cleanup")
+def clean_flow():
+    """Nettoie les fichiers temporaires du projet."""
+
+    clean_project_task()
+
+    print("Cleanup flow completed successfully.")
+
+
+# ==========================================
 # MAIN: SELECT FLOW
 # ==========================================
 
@@ -324,7 +444,15 @@ if __name__ == "__main__":
     parser.add_argument(
         "--flow",
         type=str,
-        choices=["all", "train", "evaluate", "code"],
+        choices=[
+            "all",
+            "train",
+            "evaluate",
+            "code",
+            "predict",
+            "install",
+            "clean",
+        ],
         required=True,
         help="Select the flow to execute",
     )
@@ -342,3 +470,12 @@ if __name__ == "__main__":
 
     elif args.flow == "code":
         code_flow()
+
+    elif args.flow == "predict":
+        predict_flow()
+
+    elif args.flow == "install":
+        install_flow()
+
+    elif args.flow == "clean":
+        clean_flow()

@@ -54,3 +54,36 @@ deployments:
     work_pool:
       name: ml-pool
       work_queue_name: default
+
+  - name: predict
+    version: "1.0"
+    tags:
+      - machine-learning
+      - prediction
+    description: "Prédiction avec le modèle entraîné"
+    entrypoint: pipeline_prefect.py:predict_flow
+    work_pool:
+      name: ml-pool
+      work_queue_name: default
+
+  - name: install
+    version: "1.0"
+    tags:
+      - maintenance
+      - dependencies
+    description: "Installation des dépendances"
+    entrypoint: pipeline_prefect.py:install_flow
+    work_pool:
+      name: ml-pool
+      work_queue_name: default
+
+  - name: clean
+    version: "1.0"
+    tags:
+      - maintenance
+      - cleanup
+    description: "Nettoyage des fichiers temporaires"
+    entrypoint: pipeline_prefect.py:clean_flow
+    work_pool:
+      name: ml-pool
+      work_queue_name: default

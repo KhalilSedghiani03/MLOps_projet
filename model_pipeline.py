@@ -2,6 +2,7 @@
 
 import pandas as pd
 import joblib
+import numpy as np
 
 from sklearn.model_selection import train_test_split
 from sklearn.ensemble import RandomForestClassifier
@@ -39,17 +40,20 @@ def prepare_data(data_path="Churn_Modelling.csv"):
         x, y, test_size=0.2, random_state=1
     )
 
-    # 7. Normaliser les données
+    # 7. Conserver les données de test brutes pour les prédictions
+    x_test_raw = x_test.copy()
+
+    # 8. Normaliser les données
     scaler = StandardScaler()
 
     x_train_scaled = scaler.fit_transform(x_train)
     x_test_scaled = scaler.transform(x_test)
 
-    # 8. Sauvegarder le scaler
+    # 9. Sauvegarder le scaler
     joblib.dump(scaler, "scaler.joblib")
 
-    # 9. Retourner les données préparées
-    return x_train_scaled, x_test_scaled, y_train, y_test
+    # 10. Retourner les données préparées
+    return x_train_scaled, x_test_scaled, y_train, y_test, x_test_raw
 
 
 def train_model(x_train, y_train):
@@ -148,3 +152,39 @@ def load_scaler(scaler_path="scaler.joblib"):
     print(f"Scaler loaded from {scaler_path}")
 
     return scaler
+
+
+def predict_model(model, scaler, new_data):
+    """
+    Effectue des prédictions sur de nouvelles données.
+
+    Les données sont vérifiées puis normalisées avec le scaler
+    utilisé pendant l'entraînement.
+    """
+    data = np.asarray(new_data)
+
+    if data.size == 0:
+        raise ValueError("Les données de prédiction sont vides.")
+
+    if data.ndim != 2:
+        raise ValueError("Les données doivent être un tableau 2D.")
+
+    if data.shape[1] != scaler.n_features_in_:
+        raise ValueError(
+            f"Nombre de features incorrect : "
+            f"{scaler.n_features_in_} attendues, "
+            f"{data.shape[1]} reçues."
+        )
+
+    try:
+        data = data.astype(float)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Les données doivent être numériques.") from exc
+
+    if not np.isfinite(data).all():
+        raise ValueError("Les données contiennent des valeurs invalides.")
+
+    scaled_data = scaler.transform(data)
+    predictions = model.predict(scaled_data)
+
+    return predictions
