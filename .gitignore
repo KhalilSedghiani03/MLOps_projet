@@ -18,7 +18,25 @@ htmlcov/
 
 # Prefect
 .prefect/
-.prefectignore
+
+# Données
+Churn_Modelling.csv
+data/
+datasets/
+
+# Modèles générés
+*.joblib
+*.pkl
+*.pickle
+*.h5
+
+# Configuration sensible
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
 
 # IDE
 .vscode/
