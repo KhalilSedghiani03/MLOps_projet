@@ -89,6 +89,9 @@ async def receive_github_webhook(request: Request):
     try:
         event_data = await request.json()
     except ValueError as exc:
+        print("DEBUG Content-Type:", request.headers.get("content-type"))
+        print("DEBUG Payload:", repr(payload))
+        print("DEBUG JSON Error:", str(exc))
         raise HTTPException(
             status_code=400,
             detail="Corps JSON invalide.",

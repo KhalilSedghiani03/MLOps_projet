@@ -1,65 +1,55 @@
-"""Configuration centralisée des déploiements Prefect."""
 
-from pathlib import Path
+"""Configuration centralisée des déploiements Prefect depuis GitHub."""
 
-from prefect import serve
+from prefect import flow
+from prefect.runner.storage import GitRepository
 
-from pipeline_prefect import (
-    all_flow,
-    train_flow,
-    evaluate_flow,
-    code_flow,
-    predict_flow,
-    install_flow,
-    clean_flow,
-)
-
-# Répertoire du projet
-PROJECT_DIR = Path(__file__).resolve().parent
-
-# Work pool utilisé
+# Configuration générale
+REPO_URL = "https://github.com/KhalilSedghiani03/MLOps_projet.git"
+BRANCH = "main"
 WORK_POOL = "ml-pool"
+WORK_QUEUE = "default"
 
 # Configuration des sept déploiements
 DEPLOYMENTS = [
     {
-        "flow": all_flow,
+        "flow_name": "all_flow",
         "name": "complete-ml",
         "tags": ["machine-learning", "complete"],
         "description": "Pipeline ML complet",
     },
     {
-        "flow": train_flow,
+        "flow_name": "train_flow",
         "name": "training",
         "tags": ["machine-learning", "training"],
         "description": "Entraînement du modèle",
     },
     {
-        "flow": evaluate_flow,
+        "flow_name": "evaluate_flow",
         "name": "evaluation",
         "tags": ["machine-learning", "evaluation"],
         "description": "Évaluation du modèle",
     },
     {
-        "flow": code_flow,
+        "flow_name": "code_flow",
         "name": "code-quality",
         "tags": ["quality", "testing"],
         "description": "Pipeline de contrôle qualité",
     },
     {
-        "flow": predict_flow,
+        "flow_name": "predict_flow",
         "name": "predict",
         "tags": ["machine-learning", "prediction"],
         "description": "Prédiction avec le modèle entraîné",
     },
     {
-        "flow": install_flow,
+        "flow_name": "install_flow",
         "name": "install",
         "tags": ["maintenance", "dependencies"],
         "description": "Installation des dépendances",
     },
     {
-        "flow": clean_flow,
+        "flow_name": "clean_flow",
         "name": "clean",
         "tags": ["maintenance", "cleanup"],
         "description": "Nettoyage des fichiers temporaires",
@@ -68,41 +58,51 @@ DEPLOYMENTS = [
 
 
 def create_deployments():
-    """Crée et enregistre les sept déploiements Prefect."""
+    """Charge les flows depuis GitHub et crée les déploiements."""
 
-    deployment_configs = []
+    deployment_ids = []
 
     for config in DEPLOYMENTS:
-        flow = config["flow"]
+        print(f"\nDeploying: {config['name']}")
 
-        deployment = flow.to_deployment(
-    name=config["name"],
-    description=config["description"],
-    tags=config["tags"],
-    work_pool_name=WORK_POOL,
-    work_queue_name="default",
-)
+        storage = GitRepository(
+            url=REPO_URL,
+            branch=BRANCH,
+            pull_interval=60,
+        )
 
-        deployment_configs.append(deployment)
+        remote_flow = flow.from_source(
+            source=storage,
+            entrypoint=f"pipeline_prefect.py:{config['flow_name']}",
+        )
 
-    print(f"{len(deployment_configs)} deployments configured.")
+        deployment_id = remote_flow.deploy(
+            name=config["name"],
+            work_pool_name=WORK_POOL,
+            work_queue_name=WORK_QUEUE,
+            description=config["description"],
+            tags=config["tags"],
+            build=False,
+            print_next_steps=False,
+        )
 
-    return deployment_configs
+        deployment_ids.append(deployment_id)
 
-@task(name="Git Synchronization")
-def git_sync_task():
-    """Synchronise le projet avec le dépôt Git distant."""
-    result = subprocess.run(
-        ["git", "pull", "--ff-only", "origin", "main"],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-    print(result.stdout)
+        print(f"Deployment created: {config['name']}")
+        print(f"ID: {deployment_id}")
+
+    return deployment_ids
+
 
 if __name__ == "__main__":
-    print("Starting Prefect deployment configuration...")
+    print("Starting GitHub deployment configuration...")
+    print(f"Repository: {REPO_URL}")
+    print(f"Branch: {BRANCH}")
+    print(f"Work Pool: {WORK_POOL}")
+
     created_deployments = create_deployments()
-    print(f"Project directory: {PROJECT_DIR}")
-    print(f"Work pool: {WORK_POOL}")
-    serve(*created_deployments)
+
+    print(
+        f"\nSuccessfully configured "
+        f"{len(created_deployments)} deployments."
+    )
