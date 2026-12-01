@@ -24,6 +24,28 @@ from model_pipeline import (
 # ==========================================
 
 
+
+# ==========================================
+# TASK: GIT SYNCHRONIZATION
+# ==========================================
+
+@task(name="Git Synchronization")
+def git_sync_task():
+    """Synchronise le projet avec le dépôt GitHub."""
+
+    project_dir = Path(__file__).resolve().parent
+
+    result = subprocess.run(
+        ["git", "pull", "--ff-only", "origin", "main"],
+        cwd=project_dir,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+    print("Git synchronization completed.")
+    print(result.stdout)
+
 @task(name="Install Dependencies")
 def install_dependencies_task():
     """Installe les dépendances du projet."""
@@ -296,30 +318,37 @@ def evaluate_model_task(model, data):
 
 @flow(name="Complete ML Pipeline")
 def all_flow():
-    """Exécute le contrôle du code puis le pipeline ML complet."""
+    """Exécute la synchronisation Git, le contrôle qualité et le pipeline ML."""
 
+    # Step 1: Synchronisation GitHub
+    git_sync_task()
+
+    # Step 2: Contrôle qualité
     code_flow()
 
+    # Step 3: Préparation des données
     data = prepare_data_task()
 
+    # Step 4: Entraînement
     model = train_model_task(data)
 
+    # Step 5: Sauvegarde
     save_model_task(model)
 
+    # Step 6: Évaluation
     accuracy = evaluate_model_task(model, data)
 
+    # Step 7: Chargement du scaler
     scaler = load_scaler_task()
 
+    # Step 8: Prédiction
     x_test_raw = data[4]
-
     predictions = predict_model_task(model, scaler, x_test_raw)
 
     print(f"Accuracy: {accuracy}")
     print(f"Number of predictions: {len(predictions)}")
 
     return accuracy
-
-
 # ==========================================
 # FLOW 2: TRAIN
 # ==========================================
