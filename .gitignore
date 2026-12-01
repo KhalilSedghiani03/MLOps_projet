@@ -20,7 +20,6 @@ htmlcov/
 .prefect/
 
 # Données
-Churn_Modelling.csv
 data/
 datasets/
 
