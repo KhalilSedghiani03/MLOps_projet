@@ -8,7 +8,6 @@ import shutil
 
 from prefect import flow, task
 
-
 from model_pipeline import (
     prepare_data,
     train_model,
@@ -20,14 +19,9 @@ from model_pipeline import (
 )
 
 # ==========================================
-# TASK 0: INSTALL DEPENDENCIES
-# ==========================================
-
-
-
-# ==========================================
 # TASK: GIT SYNCHRONIZATION
 # ==========================================
+
 
 @task(name="Git Synchronization")
 def git_sync_task():
@@ -46,12 +40,17 @@ def git_sync_task():
     print("Git synchronization completed.")
     print(result.stdout)
 
+
+# ==========================================
+# TASK: INSTALL DEPENDENCIES
+# ==========================================
+
+
 @task(name="Install Dependencies")
 def install_dependencies_task():
     """Installe les dépendances du projet."""
 
     project_dir = Path(__file__).resolve().parent
-
     requirements_file = project_dir / "requirements.txt"
 
     subprocess.run(
@@ -89,7 +88,7 @@ def api_task():
             "uvicorn",
             "app:app",
             "--host",
-            "0.0.0.0",
+            "127.0.0.1",
             "--port",
             "8000",
         ],
@@ -103,9 +102,8 @@ def api_task():
     return process.pid
 
 
-
 # ==========================================
-# TASK 1: FORMAT CODE
+# TASK: FORMAT CODE
 # ==========================================
 
 
@@ -136,7 +134,7 @@ def format_code_task():
 
 
 # ==========================================
-# TASK 3: QUALITY CHECK
+# TASK: QUALITY CHECK
 # ==========================================
 
 
@@ -167,7 +165,7 @@ def quality_check_task():
 
 
 # ==========================================
-# TASK 4: SECURITY CHECK
+# TASK: SECURITY CHECK
 # ==========================================
 
 
@@ -199,10 +197,9 @@ def security_check_task():
 
     print("Security check completed successfully.")
 
-    # ==========================================
 
-
-# TASK 4: RUN UNIT TESTS
+# ==========================================
+# TASK: RUN UNIT TESTS
 # ==========================================
 
 
@@ -227,42 +224,45 @@ def run_tests_task():
     print("All unit tests passed successfully.")
 
 
+# ==========================================
+# FLOW: CODE QUALITY
+# ==========================================
+
+
 @flow(name="Code Quality Pipeline")
 def code_flow():
     """Exécute les étapes de contrôle et de qualité du code."""
 
     install_dependencies_task()
-
     format_code_task()
-
     quality_check_task()
-
     security_check_task()
-
     run_tests_task()
 
     print("Code quality pipeline completed successfully.")
 
 
 # ==========================================
-# TASK 1: PREPARE DATA
+# TASK: PREPARE DATA
 # ==========================================
 
 
 @task(name="Prepare Data")
 def prepare_data_task():
     """Prépare les données nécessaires au modèle ML."""
+
     return prepare_data()
 
 
 # ==========================================
-# TASK 2: TRAIN MODEL
+# TASK: TRAIN MODEL
 # ==========================================
 
 
 @task(name="Train Model")
 def train_model_task(data):
     """Entraîne le modèle à partir des données préparées."""
+
     x_train, _, y_train, _, _ = data
     model = train_model(x_train, y_train)
 
@@ -272,26 +272,28 @@ def train_model_task(data):
 
 
 # ==========================================
-# TASK 3: SAVE MODEL
+# TASK: SAVE MODEL
 # ==========================================
 
 
 @task(name="Save Model")
 def save_model_task(model):
     """Sauvegarde le modèle entraîné."""
+
     save_model(model)
 
     print("Model saved successfully.")
 
 
 # ==========================================
-# TASK 4: LOAD MODEL
+# TASK: LOAD MODEL
 # ==========================================
 
 
 @task(name="Load Model")
 def load_model_task():
     """Charge un modèle précédemment sauvegardé."""
+
     model = load_model()
 
     print("Model loaded successfully.")
@@ -307,6 +309,7 @@ def load_model_task():
 @task(name="Load Scaler")
 def load_scaler_task():
     """Charge le scaler utilisé pendant l'entraînement."""
+
     scaler = load_scaler()
 
     print("Scaler loaded successfully.")
@@ -322,6 +325,7 @@ def load_scaler_task():
 @task(name="Predict Model")
 def predict_model_task(model, scaler, new_data):
     """Effectue des prédictions sur les données brutes."""
+
     predictions = predict_model(model, scaler, new_data)
 
     print(f"Predictions completed: {len(predictions)} observations.")
@@ -330,15 +334,15 @@ def predict_model_task(model, scaler, new_data):
 
 
 # ==========================================
-# TASK 5: EVALUATE MODEL
+# TASK: EVALUATE MODEL
 # ==========================================
 
 
 @task(name="Evaluate Model")
 def evaluate_model_task(model, data):
     """Évalue le modèle sur les données de test."""
-    _, x_test, _, y_test, _ = data
 
+    _, x_test, _, y_test, _ = data
     accuracy = evaluate_model(model, x_test, y_test)
 
     print("Model evaluated successfully.")
@@ -384,6 +388,8 @@ def all_flow():
     print(f"Number of predictions: {len(predictions)}")
 
     return accuracy
+
+
 # ==========================================
 # FLOW 2: TRAIN
 # ==========================================
@@ -392,10 +398,9 @@ def all_flow():
 @flow(name="Model Training")
 def train_flow():
     """Exécute la préparation, l'entraînement et la sauvegarde du modèle."""
+
     data = prepare_data_task()
-
     model = train_model_task(data)
-
     save_model_task(model)
 
     return model
@@ -409,10 +414,9 @@ def train_flow():
 @flow(name="Model Evaluation")
 def evaluate_flow():
     """Charge un modèle existant et évalue ses performances."""
+
     data = prepare_data_task()
-
-    model = load_model_task()
-
+    model = load_model()
     accuracy = evaluate_model_task(model, data)
 
     return accuracy
@@ -428,13 +432,10 @@ def predict_flow():
     """Charge le modèle et effectue des prédictions."""
 
     data = prepare_data_task()
-
     model = load_model_task()
-
     scaler = load_scaler_task()
 
     x_test_raw = data[4]
-
     predictions = predict_model_task(model, scaler, x_test_raw)
 
     print(f"Prediction flow completed: {len(predictions)} predictions.")
@@ -497,10 +498,10 @@ def clean_flow():
     print("Cleanup flow completed successfully.")
 
 
-
 # ==========================================
 # FLOW 7: API
 # ==========================================
+
 
 @flow(name="FastAPI Service")
 def api_flow():
@@ -509,11 +510,10 @@ def api_flow():
     api_task()
 
 
-
-
 # ==========================================
 # MAIN: SELECT FLOW
 # ==========================================
+
 
 if __name__ == "__main__":
 
