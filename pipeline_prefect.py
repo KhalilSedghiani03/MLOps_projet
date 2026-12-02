@@ -70,6 +70,41 @@ def install_dependencies_task():
 
 
 # ==========================================
+# TASK: START FASTAPI
+# ==========================================
+
+
+@task(name="Start FastAPI")
+def api_task():
+    """Démarre FastAPI en arrière-plan."""
+
+    project_dir = Path(__file__).resolve().parent
+
+    print("Starting FastAPI server...")
+
+    process = subprocess.Popen(
+        [
+            sys.executable,
+            "-m",
+            "uvicorn",
+            "app:app",
+            "--host",
+            "0.0.0.0",
+            "--port",
+            "8000",
+        ],
+        cwd=project_dir,
+        start_new_session=True,
+    )
+
+    print(f"FastAPI process started. PID: {process.pid}")
+    print("API documentation: http://127.0.0.1:8000/docs")
+
+    return process.pid
+
+
+
+# ==========================================
 # TASK 1: FORMAT CODE
 # ==========================================
 
@@ -462,6 +497,20 @@ def clean_flow():
     print("Cleanup flow completed successfully.")
 
 
+
+# ==========================================
+# FLOW 7: API
+# ==========================================
+
+@flow(name="FastAPI Service")
+def api_flow():
+    """Démarre le service REST FastAPI."""
+
+    api_task()
+
+
+
+
 # ==========================================
 # MAIN: SELECT FLOW
 # ==========================================
@@ -481,6 +530,7 @@ if __name__ == "__main__":
             "predict",
             "install",
             "clean",
+            "api",
         ],
         required=True,
         help="Select the flow to execute",
@@ -508,3 +558,6 @@ if __name__ == "__main__":
 
     elif args.flow == "clean":
         clean_flow()
+
+    elif args.flow == "api":
+        api_flow()
