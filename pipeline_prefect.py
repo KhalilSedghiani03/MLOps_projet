@@ -82,7 +82,7 @@ def api_task():
 
     print("Starting FastAPI server...")
 
-    process = subprocess.Popen(
+    process = subprocess.Popen(  # pylint: disable=consider-using-with
         [
             sys.executable,
             "-m",
