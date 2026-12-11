@@ -47,3 +47,9 @@ Thumbs.db
 
 # Logs
 *.log
+
+# MLflow
+mlflow.db
+mlruns/
+mlartifacts/
+mlflow.log

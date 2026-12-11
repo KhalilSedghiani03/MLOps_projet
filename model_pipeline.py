@@ -56,25 +56,39 @@ def prepare_data(data_path="Churn_Modelling.csv"):
     return x_train_scaled, x_test_scaled, y_train, y_test, x_test_raw
 
 
-def train_model(x_train, y_train):
+
+def train_model(
+    x_train,
+    y_train,
+    n_estimators=100,
+    random_state=1,
+    max_depth=None,
+    min_samples_split=2,
+):
     """
-    Entraîne un modèle Random Forest.
+    Entraîne un modèle Random Forest avec les hyperparamètres fournis.
 
     Args:
         x_train: Données d'entraînement normalisées.
         y_train: Variables cibles d'entraînement.
+        n_estimators: Nombre d'arbres.
+        random_state: Graine aléatoire.
+        max_depth: Profondeur maximale des arbres.
+        min_samples_split: Nombre minimum d'échantillons pour diviser un nœud.
 
     Returns:
         model: Modèle Random Forest entraîné.
     """
 
-    # Création du modèle Random Forest
-    model = RandomForestClassifier(n_estimators=100, random_state=1)
+    model = RandomForestClassifier(
+        n_estimators=n_estimators,
+        random_state=random_state,
+        max_depth=max_depth,
+        min_samples_split=min_samples_split,
+    )
 
-    # Entraînement du modèle
     model.fit(x_train, y_train)
 
-    # Retourner le modèle entraîné
     return model
 
 
