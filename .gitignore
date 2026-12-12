@@ -53,3 +53,5 @@ mlflow.db
 mlruns/
 mlartifacts/
 mlflow.log
+# MLflow runtime
+mlflow.pid
