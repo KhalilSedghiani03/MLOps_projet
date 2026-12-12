@@ -6,7 +6,12 @@ import numpy as np
 
 from sklearn.model_selection import train_test_split
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import accuracy_score
+from sklearn.metrics import (
+    accuracy_score,
+    classification_report,
+    confusion_matrix,
+)
+from pathlib import Path
 from sklearn.preprocessing import StandardScaler, LabelEncoder
 
 
@@ -116,6 +121,92 @@ def evaluate_model(model, x_test, y_test):
 
     # Retourner l'Accuracy
     return accuracy
+
+def generate_evaluation_report(model, x_test, y_test):
+    """
+    Génère le rapport de classification et la matrice de confusion.
+
+    Returns:
+        report: Rapport détaillé sous forme de dictionnaire.
+        matrix: Matrice de confusion sous forme de tableau NumPy.
+    """
+
+    y_pred = model.predict(x_test)
+
+    report = classification_report(
+        y_test,
+        y_pred,
+        output_dict=True,
+        zero_division=0,
+    )
+
+    matrix = confusion_matrix(y_test, y_pred)
+
+    return report, matrix
+
+
+def save_evaluation_artifacts(
+    model,
+    x_test,
+    y_test,
+    output_dir="evaluation_artifacts",
+):
+    """
+    Sauvegarde les résultats de l'évaluation en CSV et TXT.
+
+    Returns:
+        Path: Répertoire contenant les artefacts.
+    """
+
+    output_path = Path(output_dir)
+    output_path.mkdir(parents=True, exist_ok=True)
+
+    y_pred = model.predict(x_test)
+
+    # Rapport détaillé
+    report_dict = classification_report(
+        y_test,
+        y_pred,
+        output_dict=True,
+        zero_division=0,
+    )
+
+    report_text = classification_report(
+        y_test,
+        y_pred,
+        zero_division=0,
+    )
+
+    # Sauvegarde CSV et TXT
+    pd.DataFrame(report_dict).transpose().to_csv(
+        output_path / "classification_report.csv"
+    )
+
+    (output_path / "classification_report.txt").write_text(
+        report_text,
+        encoding="utf-8",
+    )
+
+    # Matrice de confusion
+    labels = np.unique(
+        np.concatenate((np.asarray(y_test), np.asarray(y_pred)))
+    )
+
+    matrix = confusion_matrix(
+        y_test,
+        y_pred,
+        labels=labels,
+    )
+
+    matrix_df = pd.DataFrame(
+        matrix,
+        index=[f"Actual_{label}" for label in labels],
+        columns=[f"Predicted_{label}" for label in labels],
+    )
+
+    matrix_df.to_csv(output_path / "confusion_matrix.csv")
+
+    return output_path
 
 
 def save_model(model, model_path="model.joblib"):
