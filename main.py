@@ -18,7 +18,6 @@ from model_pipeline import (
     evaluate_model,
     save_model,
     load_model,
-    load_scaler,
 )
 
 

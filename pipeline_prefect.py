@@ -100,7 +100,7 @@ def get_git_author():
 # ==========================================
 
 
-def compare_and_promote_model(candidate_version):
+def compare_and_promote_model():
     """
     Compare le Challenger avec le Champion.
     Promeut le Challenger uniquement si les critères
@@ -222,7 +222,7 @@ def register_model(model_info):
 
     # Automatic Champion / Challenger comparison.
 
-    compare_and_promote_model(version)
+    compare_and_promote_model()
 
     return version
 
@@ -268,7 +268,7 @@ def log_mlflow_metadata(model, params, x_test, y_test):
 
     # 4. Detailed evaluation report
 
-    report, matrix = generate_evaluation_report(
+    report, _ = generate_evaluation_report(
         model,
         x_test,
         y_test,
@@ -398,7 +398,8 @@ def api_task():
     """Démarre FastAPI en arrière-plan."""
 
     print("Starting FastAPI server...")
-
+    # pylint: disable=consider-using-with
+    # Popen is intentional: FastAPI must run independently in the background.
     process = subprocess.Popen(
         [
             sys.executable,

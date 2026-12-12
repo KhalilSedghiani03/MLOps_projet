@@ -1,19 +1,18 @@
 """Module de préparation, entraînement et évaluation du modèle ML."""
 
-import pandas as pd
+from pathlib import Path
+
 import joblib
 import numpy as np
-
-from sklearn.model_selection import train_test_split
+import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import (
     accuracy_score,
     classification_report,
     confusion_matrix,
 )
-from pathlib import Path
-from sklearn.preprocessing import StandardScaler, LabelEncoder
-
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import LabelEncoder, StandardScaler
 
 def prepare_data(data_path="Churn_Modelling.csv"):
     """
@@ -62,39 +61,35 @@ def prepare_data(data_path="Churn_Modelling.csv"):
 
 
 
-def train_model(
-    x_train,
-    y_train,
-    n_estimators=100,
-    random_state=1,
-    max_depth=None,
-    min_samples_split=2,
-):
+
+def train_model(x_train, y_train, **params):
     """
     Entraîne un modèle Random Forest avec les hyperparamètres fournis.
 
     Args:
         x_train: Données d'entraînement normalisées.
         y_train: Variables cibles d'entraînement.
-        n_estimators: Nombre d'arbres.
-        random_state: Graine aléatoire.
-        max_depth: Profondeur maximale des arbres.
-        min_samples_split: Nombre minimum d'échantillons pour diviser un nœud.
+        **params: Hyperparamètres personnalisés du Random Forest.
 
     Returns:
         model: Modèle Random Forest entraîné.
     """
 
-    model = RandomForestClassifier(
-        n_estimators=n_estimators,
-        random_state=random_state,
-        max_depth=max_depth,
-        min_samples_split=min_samples_split,
-    )
+    model_params = {
+        "n_estimators": 100,
+        "random_state": 1,
+        "max_depth": None,
+        "min_samples_split": 2,
+    }
+
+    model_params.update(params)
+
+    model = RandomForestClassifier(**model_params)
 
     model.fit(x_train, y_train)
 
     return model
+
 
 
 def evaluate_model(model, x_test, y_test):
